@@ -1,7 +1,6 @@
 package com.example.zd3_2_isomatov
 
 import android.os.Bundle
-import android.app.Fragment
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -10,7 +9,9 @@ import android.widget.ImageView
 import android.widget.TextView
 import com.google.gson.Gson
 import com.squareup.picasso.Picasso
-
+import androidx.fragment.app.Fragment
+import com.example.zd3_2_isomatov.Movie
+import com.example.zd3_2_isomatov.R
 class MovieDetailsFragment : Fragment() {
 
     companion object {
@@ -39,7 +40,7 @@ class MovieDetailsFragment : Fragment() {
         val movieJson = arguments?.getString(ARG_MOVIE)
         val movie = Gson().fromJson(movieJson, Movie::class.java)
         view.findViewById<Button>(R.id.buttonBack).setOnClickListener {
-            fragmentManager.popBackStack()
+            parentFragmentManager.popBackStack()
         }
         view.findViewById<TextView>(R.id.titleTextView).text = movie.Title
         view.findViewById<TextView>(R.id.descrTextView).text = movie.Year

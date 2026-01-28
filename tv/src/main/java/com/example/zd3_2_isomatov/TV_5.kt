@@ -1,78 +1,42 @@
 package com.example.zd3_2_isomatov
 
-import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
+import android.graphics.Color
+import android.widget.FrameLayout
 import android.os.Bundle
 import android.util.Log
-import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.EditText
-import android.widget.ImageView
 import android.widget.Spinner
-import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.widget.AppCompatButton
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.example.zd3_2_isomatov.Movie
+import com.example.zd3_2_isomatov.MovieDetailsFragment
+import com.example.zd3_2_isomatov.QuestAdapter
+import com.example.zd3_2_isomatov.RetrofitRealization
+import com.google.android.material.snackbar.Snackbar
 import com.squareup.picasso.Picasso
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import android.widget.ImageButton
+import android.widget.LinearLayout
+import androidx.appcompat.app.AppCompatActivity // ← добавьте импорт
 
-class adapter(
-    private val context: Context,
-    var movies: List<Movie>,
-    private val onMovieClickListener: OnMovieClickListener
-) : RecyclerView.Adapter<adapter.MovieViewHolder>() {
-
-    interface OnMovieClickListener {
-        fun onDetailsClick(movie: Movie)
-    }
-
-    class MovieViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
-        val image: ImageView = itemView.findViewById(R.id.image_quests)
-        val title: TextView = itemView.findViewById(R.id.title_quests)
-        val desc: TextView = itemView.findViewById(R.id.descr)
-        val details: TextView = itemView.findViewById(R.id.bt_details)
-    }
-
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): MovieViewHolder {
-        val view = LayoutInflater.from(context).inflate(R.layout.quests, parent, false)
-        return MovieViewHolder(view)
-    }
-
-    @SuppressLint("SuspiciousIndentation")
-    override fun onBindViewHolder(holder: MovieViewHolder, position: Int) {
-        val movie = movies[position]
-
-        holder.title.text = movie.Title
-        holder.desc.text = "Год: ${movie.Year}"
-
-        holder.details.setOnClickListener {
-            onMovieClickListener.onDetailsClick(movie)
-        }
-
-        val poster = holder.image
-        Picasso.get()
-            .load(movie.Poster)
-            .fit()
-            .into(poster)
-    }
-
-    override fun getItemCount() = movies.size
-}
-
-class TV_5 : Activity(), adapter.OnMovieClickListener {
+class TV_5 : AppCompatActivity(), QuestAdapter.OnMovieClickListener{
 
     private lateinit var rec: RecyclerView
-    private lateinit var adapter: adapter
+    private lateinit var adapter: QuestAdapter
     private lateinit var genreSpinner: Spinner
     private lateinit var searchInput: EditText
     private lateinit var searchButton: AppCompatButton
+    private lateinit var menuButton: ImageButton
+    private lateinit var menuPanel: LinearLayout
 
     private val genres = arrayOf(
         "action", "comedy", "drama", "horror", "romance",
@@ -86,6 +50,7 @@ class TV_5 : Activity(), adapter.OnMovieClickListener {
         initViews()
         setupSpinner()
         setupRecyclerView()
+        setupMenuButton()
         setupSearchButton()
 
         loadMovies("drama", "")
@@ -96,24 +61,38 @@ class TV_5 : Activity(), adapter.OnMovieClickListener {
         genreSpinner = findViewById(R.id.genres)
         searchInput = findViewById(R.id.input)
         searchButton = findViewById(R.id.search_button)
+        menuButton = findViewById(R.id.menu_button)
+        menuPanel = findViewById(R.id.menu_panel)
     }
 
     private fun setupSpinner() {
-        val spinnerAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, genres)
+        val spinnerAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, genres)
         spinnerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         genreSpinner.adapter = spinnerAdapter
     }
 
     private fun setupRecyclerView() {
         rec.layoutManager = GridLayoutManager(this, 3)
-        adapter = adapter(this, emptyList(), this)
+        adapter = QuestAdapter(this, emptyList(), this)
         rec.adapter = adapter
+    }
+
+    private fun setupMenuButton() {
+        menuButton.setOnClickListener {
+            if (menuPanel.visibility == View.GONE) {
+                menuPanel.visibility = View.VISIBLE
+            } else {
+                menuPanel.visibility = View.GONE
+            }
+        }
     }
 
     private fun setupSearchButton() {
         searchButton.setOnClickListener {
             val selectedGenre = genreSpinner.selectedItem.toString()
             val searchText = searchInput.text.toString().trim()
+
+            menuPanel.visibility = View.GONE
 
             if (searchText.isNotEmpty()) {
                 loadMovies("", searchText)
@@ -136,13 +115,13 @@ class TV_5 : Activity(), adapter.OnMovieClickListener {
                         adapter.notifyDataSetChanged()
                         Toast.makeText(
                             this@TV_5,
-                            "Найдено ${movies.size} фильмов",
+                            "Found ${movies.size} movies",
                             Toast.LENGTH_SHORT
                         ).show()
                     } else {
                         Toast.makeText(
                             this@TV_5,
-                            "Фильмы не найдены",
+                            "Movies not found: ${response.Error ?: "Unknown error"}",
                             Toast.LENGTH_SHORT
                         ).show()
                     }
@@ -152,7 +131,7 @@ class TV_5 : Activity(), adapter.OnMovieClickListener {
                 withContext(Dispatchers.Main) {
                     Toast.makeText(
                         this@TV_5,
-                        "Ошибка загрузки: ${e.message}",
+                        "Load error: ${e.message}",
                         Toast.LENGTH_SHORT
                     ).show()
                 }
@@ -160,18 +139,27 @@ class TV_5 : Activity(), adapter.OnMovieClickListener {
         }
     }
 
-
     override fun onDetailsClick(movie: Movie) {
         showMovieDetailsFragment(movie)
     }
 
     private fun showMovieDetailsFragment(movie: Movie) {
-        val fragment = MovieDetailsFragment.newInstance(movie)
+        findViewById<FrameLayout>(R.id.fragment_container).visibility = View.VISIBLE
 
-        val fragmentManager = fragmentManager
-        val transaction = fragmentManager.beginTransaction()
-        transaction.addToBackStack("this")
+        val fragment = MovieDetailsFragment.newInstance(movie)
+        val transaction = supportFragmentManager.beginTransaction()
+        transaction.addToBackStack(null)
         transaction.replace(R.id.fragment_container, fragment)
         transaction.commit()
+    }
+
+    override fun onBackPressed() {
+        val container = findViewById<FrameLayout>(R.id.fragment_container)
+        if (container.visibility == View.VISIBLE) {
+            container.visibility = View.GONE
+            super.onBackPressed()
+        } else {
+            super.onBackPressed()
+        }
     }
 }
